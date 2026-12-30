@@ -1,0 +1,24 @@
+const http=require('http'),fs=require('fs'),os=require('os'),path=require('path'),{spawn,spawnSync}=require('child_process');
+const C=require('path').join(require('os').tmpdir(),'gato prueba');fs.rmSync(C,{recursive:true,force:true});fs.mkdirSync(C);
+fs.writeFileSync(C+'/settings.json',JSON.stringify({model:'opus',hooks:{Stop:[{hooks:[{type:'command',command:'echo mio'}]}]}}));
+const got=[];let falla=false;
+const srv=http.createServer((q,r)=>{let b='';q.on('data',d=>b+=d).on('end',()=>{r.statusCode=falla?429:200;r.end('{}');if(!falla)got.push(JSON.parse(b))})}).listen(0,async()=>{
+ const url=`http://localhost:${srv.address().port}/upabc?up=1`,env={...process.env,CLAUDE_CONFIG_DIR:C,GATO_PAUSA:'600'};
+ const I=(...a)=>new Promise(r=>{const p=spawn('node',[require('path').join(__dirname,'..','compu','instalar.js'),...a],{env});let o='';p.stdout.on('data',d=>o+=d);p.stderr.on('data',d=>o+=d);p.on('close',c=>r([c,o]))});
+ console.log('malo',await I('https://x.com'));console.log(await I(url,'--sin-prueba'));await I(url,'--sin-prueba');
+ const s=JSON.parse(fs.readFileSync(C+'/settings.json'));console.log('model',s.model,'Stop',s.hooks.Stop.length,'Pre',s.hooks.PreToolUse.length,JSON.stringify(s.hooks.PreToolUse));
+ const cmd=s.hooks.PreToolUse[0].hooks[0].command;
+ const E=(ev,o={})=>new Promise(r=>{const p=spawn('sh',['-c',cmd],{env});let out='';p.stdout.on('data',d=>out+=d);p.stderr.on('data',d=>out+=d);p.on('close',c=>{if(c||out)console.log('RUIDO',c,out);r()});p.stdin.end(JSON.stringify({session_id:'A',hook_event_name:ev,...o}))});
+ const L=()=>{console.log(got.map(x=>x.e+':'+x.d).join(' | '));got.length=0};const w=ms=>new Promise(r=>setTimeout(r,ms));
+ await E('UserPromptSubmit',{prompt:'secreto'});L();
+ await w(700);await Promise.all([E('PreToolUse',{tool_name:'Edit',tool_input:{file_path:'C:\\Users\\m\\secreto\\app.ts',new_string:'CLAVE'}}),E('PreToolUse',{tool_name:'Read'}),E('PreToolUse',{tool_name:'Bash',tool_input:{command:'cd x && npm run test -- --all'}})]);L();
+ await w(700);await E('PreToolUse',{tool_name:'Bash',tool_input:{command:'rm x'}});
+ await E('Notification',{notification_type:'permission_prompt',message:'secreto'});await E('PreToolUse',{tool_name:'Read',session_id:'B'});await E('PreToolUse',{tool_name:'Read',agent_id:'z'});L();
+ await E('PostToolUse',{tool_name:'Bash'});L();await E('Notification',{notification_type:'idle_prompt'});
+ falla=true;await E('Stop');falla=false;L();await E('Stop');L();
+ await E('SessionEnd',{session_id:'A'});await E('SessionEnd',{session_id:'B'});L();
+ const p=C+'/gato/estado.json';const st=JSON.parse(fs.readFileSync(p));console.log('n',st.n);st.n=170;fs.writeFileSync(p,JSON.stringify(st));
+ await E('UserPromptSubmit');await w(700);await E('PreToolUse',{tool_name:'Edit',tool_input:{file_path:'/a/b'}});await E('Notification',{notification_type:'permission_prompt'});L();
+ console.log(await I('--quitar'),fs.readFileSync(C+'/settings.json','utf8').replace(/\s+/g,' '),fs.existsSync(C+'/gato'));
+ fs.writeFileSync(C+'/settings.json','{malo');console.log(await I(url,'--sin-prueba'),fs.readFileSync(C+'/settings.json','utf8'));srv.close();
+});

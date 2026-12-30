@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/marco">
+  <FrameLayout android:id="@+id/cuarto" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <FrameLayout android:id="@+id/pared" android:layout_width="match_parent" android:layout_height="match_parent"/>
+    <ViewFlipper android:id="@+id/gato" android:layout_width="match_parent" android:layout_height="match_parent" android:autoStart="true" android:flipInterval="120" android:measureAllChildren="false"/>
+  </FrameLayout>
+  <LinearLayout android:id="@+id/pie" android:layout_width="match_parent" android:layout_height="36dp" android:gravity="center_vertical" android:paddingLeft="16dp" android:paddingRight="16dp" android:orientation="horizontal">
+    <TextView android:id="@+id/nombre" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#ffffff" android:textSize="15sp" android:textStyle="bold" android:fontFamily="monospace" android:singleLine="true"/>
+    <TextView android:id="@+id/detalle" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginLeft="8dp" android:layout_marginRight="8dp" android:textColor="#c3c8d8" android:textSize="13sp" android:fontFamily="monospace" android:singleLine="true" android:ellipsize="end"/>
+    <Chronometer android:id="@+id/reloj" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#ffffff" android:textSize="13sp" android:fontFamily="monospace"/>
+  </LinearLayout>
+</LinearLayout>
