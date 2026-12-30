@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Gato de código</title>
+<link rel="icon" href="escenas/espera.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#12343b;color:#fff;font:18px/1.5 system-ui,"Segoe UI",sans-serif;padding:24px}
+main{width:min(100%,672px);margin:auto}
+img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:8px}
+h1{font-size:30px;line-height:1.2;margin:28px 0 8px}
+p{margin:0 0 12px;color:#d3e2e5}
+a.boton{display:flex;align-items:center;justify-content:center;min-height:56px;padding:0 24px;margin:12px 0;border-radius:4px;background:#ff9ec4;color:#16131e;font-weight:600;text-decoration:none}
+a.boton.segundo{background:#235058;color:#fff}
+a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+p a{color:#fff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <img src="escenas/espera.png" alt="Un gato negro tuerto sentado en su cuarto" width="672" height="168">
+  <section id="telefono" hidden>
+    <h1>Instala el gato y conéctalo</h1>
+    <a class="boton" href="https://github.com/ThaiRax84/gato-de-codigo/releases/latest/download/gato-de-codigo.apk">1. Descargar el gato</a>
+    <p>Abre el archivo cuando termine. Si Android te lo pide, permite instalar apps desde tu navegador.</p>
+    <a class="boton segundo" id="conectar">2. Conectar con mi PC</a>
+    <p>Regresa aquí cuando la app ya esté instalada.</p>
+  </section>
+  <section id="pc">
+    <h1>Mira en tu teléfono qué hace Claude Code</h1>
+    <p>Un gato en un widget de Android que trabaja, festeja y te llama cuando Claude necesita un permiso.</p>
+    <a class="boton" href="https://github.com/ThaiRax84/gato-de-codigo/releases/latest/download/Gato-para-Windows.exe">Descargar para Windows</a>
+    <p>Abre el archivo y escanea el código con tu teléfono. No hace falta escribir nada.</p>
+    <p><a href="https://github.com/ThaiRax84/gato-de-codigo">Ver el código en GitHub</a></p>
+  </section>
+</main>
+<script>
+const codigo=/^#([0-9A-HJKMNP-TV-Z]{12})$/.exec(location.hash);
+if(codigo){
+  document.getElementById('telefono').hidden=false;
+  document.getElementById('pc').hidden=true;
+  document.getElementById('conectar').href='intent://conectar/'+codigo[1]+'#Intent;scheme=gato;package=mx.ataraxia.gato;end';
+}
+</script>
+</body>
+</html>

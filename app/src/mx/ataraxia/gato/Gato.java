@@ -1,5 +1,6 @@
 package mx.ataraxia.gato;
 
+import android.app.ActivityOptions;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
@@ -14,11 +15,11 @@ import android.os.SystemClock;
 import android.view.View;
 import android.widget.RemoteViews;
 
-/** Guarda el estado y dibuja los widgets. cambia() es la única entrada: el puente con Claude Code llamará aquí. */
+/** Guarda el estado y dibuja los widgets. cambia() es la única entrada para cambiar de estado. */
 final class Gato {
     static final int CUADRO_MS = 120;
     static final int TIRA = R.layout.tira, ALTO = R.layout.widget, EXTERNO = R.layout.externo;
-    private static final int INMUTABLE = 1 << 26; // PendingIntent.FLAG_IMMUTABLE
+    private static final int PANTALLA_EXTERNA = 1;
     private static final Handler HILO = new Handler(Looper.getMainLooper());
 
     private Gato() {}
@@ -68,10 +69,10 @@ final class Gato {
     static void pintaUno(Context c, AppWidgetManager m, int id, boolean externo, int[] camino) {
         // con dos filas o más cabe el pie con el detalle; si no, tira de una fila
         int alto = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
-        m.updateAppWidget(id, vista(c, alto < 150 && (!externo || alto > 0) ? TIRA : externo ? EXTERNO : ALTO, camino));
+        m.updateAppWidget(id, vista(c, alto < 150 && (!externo || alto > 0) ? TIRA : externo ? EXTERNO : ALTO, externo, camino));
     }
 
-    static RemoteViews vista(Context c, int tipo, int[] camino) {
+    static RemoteViews vista(Context c, int tipo, boolean externo, int[] camino) {
         Estado s = actual(c);
         int cuadro = tipo == ALTO ? R.layout.cuadro_piso : R.layout.cuadro;
         RemoteViews v = new RemoteViews(c.getPackageName(), tipo);
@@ -91,13 +92,20 @@ final class Gato {
         v.setChronometer(R.id.reloj, SystemClock.elapsedRealtime() - lleva, null, s != Estado.LISTO && s != Estado.DUERME);
 
         v.setContentDescription(R.id.cuarto, s.nombre + ". Abrir Claude");
-        v.setOnClickPendingIntent(R.id.cuarto, PendingIntent.getActivity(c, 1, claude(c), PendingIntent.FLAG_UPDATE_CURRENT | INMUTABLE));
-        if (Push.enlace(c) != null) { // conectado: todo el widget abre Claude
-            v.setOnClickPendingIntent(R.id.pie, PendingIntent.getActivity(c, 1, claude(c), PendingIntent.FLAG_UPDATE_CURRENT | INMUTABLE));
+        int banderas = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        Intent abrir = claude(c);
+        v.setOnClickPendingIntent(R.id.cuarto, PendingIntent.getActivity(c, 1, abrir, banderas));
+        if (externo) {
+            v.setViewVisibility(R.id.mesa, View.VISIBLE);
+            v.setOnClickPendingIntent(R.id.mesa, PendingIntent.getActivity(c, 3, new Intent(c, Mesa.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                banderas, ActivityOptions.makeBasic().setLaunchDisplayId(PANTALLA_EXTERNA).toBundle()));
+        }
+        if (Conexion.codigo(c) != null) { // conectado: todo el widget abre Claude
+            v.setOnClickPendingIntent(R.id.pie, PendingIntent.getActivity(c, 1, abrir, banderas));
             return v;
         }
         Intent sig = new Intent(c, Widget.class).setAction(Widget.SIGUIENTE);
-        v.setOnClickPendingIntent(R.id.pie, PendingIntent.getBroadcast(c, 2, sig, PendingIntent.FLAG_UPDATE_CURRENT | INMUTABLE));
+        v.setOnClickPendingIntent(R.id.pie, PendingIntent.getBroadcast(c, 2, sig, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return v;
     }
 
@@ -105,6 +113,18 @@ final class Gato {
         Intent i = c.getPackageManager().getLaunchIntentForPackage("com.anthropic.claude");
         if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://claude.ai/code"));
         return i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    /** Dónde está el gato en cada cuadro de bucle(). */
+    static int[] lugares(Context c, Estado s) {
+        int[] r = new int[bucle(c, s).length];
+        int paseo = lista(c, R.array.tr).length, pausa = lista(c, R.array.sb).length, ultimo = s.x + 4 * (paseo - 1);
+        for (int i = 0; i < r.length; i++)
+            r[i] = s != Estado.PIENSA ? s.x
+                : i < paseo ? s.x + 4 * i
+                : i < paseo + pausa ? ultimo
+                : i < 2 * paseo + pausa ? ultimo - 4 * (i - paseo - pausa) : s.x;
+        return r;
     }
 
     private static RemoteViews imagen(Context c, int layout, int r) {
@@ -121,7 +141,7 @@ final class Gato {
         return r;
     }
 
-    private static int[] bucle(Context c, Estado s) {
+    static int[] bucle(Context c, Estado s) {
         if (s != Estado.PIENSA) return lista(c, s.pose);
         // va de x=48 a x=140, se sienta, regresa y se sienta
         int[] ida = lista(c, R.array.tr), vuelta = lista(c, R.array.tl), a = lista(c, R.array.sa), b = lista(c, R.array.sb);
@@ -134,7 +154,7 @@ final class Gato {
         return r;
     }
 
-    private static int[] camino(Context c, int de, int a) {
+    static int[] camino(Context c, int de, int a) {
         int i = (de - 20) / 4, f = (a - 20) / 4, n = Math.abs(f - i);
         int[] t = lista(c, f > i ? R.array.wr : R.array.wl), r = new int[n];
         for (int k = 0; k < n; k++) r[k] = t[i + (f > i ? k + 1 : -k - 1)];
