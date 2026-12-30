@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gato de código</title>
+<link rel="icon" href="escenas/espera.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#12343b;color:#fff;font:18px/1.5 "Segoe UI",system-ui,sans-serif;display:grid;place-items:center;padding:24px}
+main{width:min(100%,672px)}
+#escena{display:block;width:100%;image-rendering:pixelated;border-radius:8px}
+h1{font-size:32px;line-height:1.2;margin:28px 0 8px}
+p{margin:0 0 12px;color:#d3e2e5}
+b{color:#fff}
+button{font-family:inherit;font-size:18px;font-weight:600;min-height:52px;padding:0 24px;border:0;border-radius:4px;background:#ff9ec4;color:#16131e;cursor:pointer;margin-top:12px}
+button:hover{background:#ffb6d2}
+button:disabled{background:#4a676d;color:#d3e2e5;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.leve{background:none;color:#d3e2e5;border:1px solid #6d8a90;font-weight:400;font-size:16px;min-height:44px;padding:0 16px}
+button.leve:hover{color:#fff;border-color:#fff}
+.par{display:flex;gap:28px;align-items:center;margin-top:16px}
+#qr{width:232px;height:232px;background:#fff;border-radius:4px;flex:none;image-rendering:pixelated}
+#codigo{font:700 26px/1.2 Consolas,ui-monospace,monospace;color:#fff;white-space:nowrap}
+#error{background:#5a1f2b;color:#fff;border-radius:4px;padding:12px 16px;margin-top:16px}
+[hidden]{display:none!important}
+@media(max-width:600px){.par{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<main>
+  <img id="escena" src="escenas/espera.png" alt="Un gato negro tuerto sentado en su cuarto" width="672" height="168">
+  <div aria-live="polite">
+    <section data-paso="inicio">
+      <h1>Conecta tu gato con esta PC</h1>
+      <p>Vas a ver en tu teléfono qué hace Claude Code y cuándo te necesita.</p>
+      <p>Agrega 8 avisos a la configuración de Claude Code. Guarda una copia de la que tienes y se puede quitar cuando quieras.</p>
+      <button data-accion="conectar">Conectar</button>
+      <button class="leve" data-accion="quitar" id="quitar" hidden>Quitar el gato de esta PC</button>
+    </section>
+    <section data-paso="codigo" hidden>
+      <h1>Escanea con la cámara del teléfono</h1>
+      <div class="par">
+        <img id="qr" alt="Código QR para conectar el teléfono">
+        <div>
+          <p>El teléfono te lleva a instalar el gato y a conectarlo.</p>
+          <p>¿Ya tienes la app? Ábrela y escribe este código:</p>
+          <p id="codigo"></p>
+          <p>Es como una contraseña: quien lo tenga puede leer los avisos de tu gato.</p>
+        </div>
+      </div>
+    </section>
+    <section data-paso="listo" hidden>
+      <h1>Tu gato ya está conectado</h1>
+      <p>Usa Claude Code como siempre. Ya puedes cerrar esta ventana.</p>
+      <button class="leve" data-accion="quitar">Quitar el gato de esta PC</button>
+    </section>
+    <section data-paso="quitado" hidden>
+      <h1>El gato ya no está en esta PC</h1>
+      <p>Tu configuración de Claude Code quedó sin sus avisos. En el teléfono, desinstala la app como cualquier otra.</p>
+    </section>
+    <p id="error" hidden></p>
+  </div>
+</main>
+<script>
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const escena={inicio:['espera','Un gato negro tuerto sentado en su cuarto'],codigo:['espera','Un gato negro tuerto sentado en su cuarto'],listo:['fiesta','El gato festeja con confeti'],quitado:['duerme','El gato duerme en su cojín']};
+const flujo=new EventSource('estado');
+flujo.onmessage=e=>{
+  const v=JSON.parse(e.data);
+  $$('section').forEach(s=>s.hidden=s.dataset.paso!==v.paso);
+  $$('button').forEach(b=>b.disabled=false);
+  $('#quitar').hidden=!v.instalado;
+  if(v.qr)$('#qr').src=v.qr;
+  $('#codigo').textContent=v.codigo||'';
+  $('#error').hidden=!v.error;$('#error').textContent=v.error||'';
+  const[n,alt]=escena[v.paso];$('#escena').src='escenas/'+n+'.png';$('#escena').alt=alt;
+};
+flujo.onerror=()=>{$('#error').hidden=false;$('#error').textContent='El instalador se cerró. Ábrelo otra vez para seguir.';$$('button').forEach(b=>b.disabled=true)};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-accion]');if(!b)return;
+  $$('button').forEach(x=>x.disabled=true);
+  fetch(b.dataset.accion,{method:'POST'});
+});
+</script>
+</body>
+</html>

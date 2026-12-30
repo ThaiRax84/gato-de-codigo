@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="mx.ataraxia.gato" android:versionCode="3" android:versionName="0.3">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="mx.ataraxia.gato" android:versionCode="4" android:versionName="0.0.2">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
-  <queries><package android:name="com.anthropic.claude"/><package android:name="io.heckel.ntfy"/></queries>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+  <uses-permission android:name="android.permission.WAKE_LOCK"/>
+  <queries><package android:name="com.anthropic.claude"/></queries>
   <application android:label="@string/app" android:icon="@mipmap/ic" android:theme="@style/App" android:allowBackup="false">
-    <activity android:name=".Principal" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout">
+    <activity android:name=".Principal" android:exported="true" android:launchMode="singleTop" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="gato" android:host="conectar"/></intent-filter>
     </activity>
+    <activity android:name=".Mesa" android:exported="false" android:theme="@style/Mesa" android:launchMode="singleTask" android:taskAffinity="mx.ataraxia.gato.mesa" android:excludeFromRecents="true" android:showWhenLocked="true" android:resizeableActivity="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"/>
     <receiver android:name=".Widget" android:exported="false" android:label="@string/w1">
       <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/>
@@ -20,17 +30,11 @@
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_externo_tira"/>
       <meta-data android:name="com.samsung.android.appwidget.provider" android:resource="@xml/samsung"/>
     </receiver>
-    <!-- UnifiedPush: ntfy entrega aquí los avisos. Cada aviso trae un token secreto que se revisa. -->
-    <receiver android:name=".Push" android:exported="true">
-      <intent-filter>
-        <action android:name="org.unifiedpush.android.connector.MESSAGE"/>
-        <action android:name="org.unifiedpush.android.connector.NEW_ENDPOINT"/>
-        <action android:name="org.unifiedpush.android.connector.REGISTRATION_FAILED"/>
-        <action android:name="org.unifiedpush.android.connector.UNREGISTERED"/>
-      </intent-filter>
-    </receiver>
-    <service android:name=".Despierta" android:exported="true">
-      <intent-filter><action android:name="org.unifiedpush.android.connector.RAISE_TO_FOREGROUND"/></intent-filter>
+    <service android:name=".Conexion" android:exported="false" android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Escucha los avisos que manda la PC del usuario para mover el widget al momento"/>
     </service>
+    <receiver android:name=".Arranque" android:exported="false">
+      <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
+    </receiver>
   </application>
 </manifest>

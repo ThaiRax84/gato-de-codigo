@@ -34,3 +34,11 @@ m=Image.new('RGBA',(36,36),'#8fb8ff');h=ims['sa_2'].crop((58,20,94,56));m.alpha_
 os.makedirs(R/'app/res/mipmap-xxxhdpi',exist_ok=True)
 m.resize((216,216),0).save(R/'app/res/mipmap-xxxhdpi/ic.png')
 m=ims['bg_piensa'].copy();m.alpha_composite(ims['tr_12']);m.resize((896,224),0).save(D+'preview.png')
+# icono de la notificacion: silueta blanca de las orejas y la cara
+o=Image.new('RGBA',h.size);o.paste((255,255,255,255),mask=h.split()[3].point(lambda a:255 if a>200 else 0))
+o=o.crop((0,0,36,20));o=o.crop(o.getbbox());m=Image.new('RGBA',(32,32));m.paste(o,((32-o.width)//2,(32-o.height)//2))
+m.resize((96,96),0).save(D+'aviso.png')
+# escenas del instalador y de la pagina
+for ruta,fondo,cuadro in (('pc/escenas/espera','piensa','sa_2'),('docs/escenas/espera','piensa','sa_2'),('pc/escenas/fiesta','listo','listo_4'),('pc/escenas/duerme','duerme','duerme_8')):
+    m=ims['bg_'+fondo].copy();m.alpha_composite(ims[cuadro])
+    (R/ruta).parent.mkdir(parents=True,exist_ok=True);m.save(R/(ruta+'.png'),optimize=True)

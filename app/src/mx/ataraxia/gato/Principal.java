@@ -1,30 +1,37 @@
 package mx.ataraxia.gato;
 
+import android.Manifest;
 import android.app.Activity;
-import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.ActivityNotFoundException;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** Pantalla de prueba: vista previa, botones de estado y acceso para poner el widget. */
+/** Conecta al gato con la PC, pide los permisos en cadena y abre el modo mesa. */
 public class Principal extends Activity {
+    private static final int NOTIFICACIONES = 1, BATERIA = 2;
     private FrameLayout vista;
     private LinearLayout conexion;
+    private String codigoDelEnlace = "";
 
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
 
@@ -35,6 +42,7 @@ public class Principal extends Activity {
         ScrollView s = new ScrollView(this);
         s.addView(l);
         s.setClipToPadding(false);
+        s.setPadding(dp(16), dp(16), dp(16), dp(16));
         s.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets i) {
                 v.setPadding(dp(16) + i.getSystemWindowInsetLeft(), dp(16) + i.getSystemWindowInsetTop(), dp(16) + i.getSystemWindowInsetRight(), dp(16) + i.getSystemWindowInsetBottom());
@@ -48,92 +56,123 @@ public class Principal extends Activity {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(96));
         p.setMargins(0, dp(12), 0, dp(12));
         l.addView(vista, p);
-
-        Button poner = boton("Poner en la pantalla de inicio");
-        poner.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { fija(); } });
-        l.addView(poner);
         conexion = new LinearLayout(this);
         conexion.setOrientation(LinearLayout.VERTICAL);
         l.addView(conexion);
 
-        l.addView(texto("Prueba cada estado:", 16));
-        for (final Estado e : Estado.values()) {
-            Button x = boton(e.nombre);
-            x.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { muestra(e); } });
-            l.addView(x);
-        }
+        l.addView(texto("Mira cada estado:", 16));
+        for (final Estado e : Estado.values()) accion(l, e.nombre, new Runnable() { @Override public void run() { Gato.cambia(Principal.this, e, null, null); } });
+        leeEnlace(getIntent());
     }
 
-    /** Los pasos para conectar con Claude Code; solo se ve el que toca. */
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        leeEnlace(i);
+        pintaConexion();
+    }
+
+    private void leeEnlace(Intent i) {
+        Uri u = i.getData();
+        String c = u == null || u.getLastPathSegment() == null ? null : Codigo.limpia(u.getLastPathSegment());
+        if (c == null) return;
+        codigoDelEnlace = c;
+        i.setData(null);
+    }
+
     private void pintaConexion() {
         conexion.removeAllViews();
-        final String enlace = Push.enlace(this);
-        conexion.addView(texto("Claude Code", 20));
-        if (enlace != null) {
-            conexion.addView(texto("Este celular ya puede recibir avisos. En tu compu, corre el comando dentro de la carpeta del instalador.", 14));
-            final String comando = "node instalar.js \"" + enlace + "\"";
-            accion("Copiar comando para la compu", new Runnable() { @Override public void run() {
-                ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Comando del gato", comando));
-                avisa("Copiado. Funciona como contraseña: no lo publiques.");
-            } });
-            accion("Mandármelo a la compu", new Runnable() { @Override public void run() {
-                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, comando), "Mandar comando"));
-            } });
-            accion("Desconectar", new Runnable() { @Override public void run() { Push.desconecta(Principal.this); pintaConexion(); } });
-        } else if (!Push.hayNtfy(this)) {
-            conexion.addView(texto("Los avisos llegan por ntfy, una app gratis y de código abierto. Instálala, ábrela una vez y regresa.", 14));
-            accion("1. Instalar ntfy", new Runnable() { @Override public void run() {
-                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + Push.NTFY))); }
-                catch (ActivityNotFoundException e) { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + Push.NTFY))); }
-            } });
-        } else {
-            String error = Gato.datos(this).getString("error", null);
-            conexion.addView(texto(error != null ? error : "ntfy está listo. Falta crear el enlace de este celular.", 14));
-            accion("2. Conectar", new Runnable() { @Override public void run() { Push.conecta(Principal.this); avisa("Conectando…"); } });
-            accion("Abrir ntfy", new Runnable() { @Override public void run() {
-                Intent i = getPackageManager().getLaunchIntentForPackage(Push.NTFY);
-                if (i != null) startActivity(i);
-            } });
+        if (Conexion.codigo(this) != null && codigoDelEnlace.isEmpty()) {
+            conexion.addView(texto(Conexion.conectado(this) ? "Conectado con tu PC." : "Buscando a tu PC. Si no conecta, revisa el internet del teléfono.", 16));
+            resalta(accion(conexion, "Modo mesa", new Runnable() { @Override public void run() { startActivity(new Intent(Principal.this, Mesa.class)); } }));
+            conexion.addView(texto("En un teléfono plegable, ciérralo y toca «Modo mesa» en el widget de la pantalla externa.", 14));
+            accion(conexion, "Poner el widget", new Runnable() { @Override public void run() { fija(); } });
+            accion(conexion, "Desconectar", new Runnable() { @Override public void run() { Conexion.desconecta(Principal.this); pintaConexion(); } });
+            return;
         }
+        conexion.addView(texto(codigoDelEnlace.isEmpty()
+            ? "Abre el instalador del gato en tu PC y escribe el código que muestra."
+            : "Toca Conectar y acepta los permisos: son para que el gato te avise aunque el teléfono esté en reposo.", 16));
+        final EditText campo = new EditText(this);
+        campo.setHint("Código de tu PC");
+        campo.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        campo.setTextSize(22);
+        campo.setMinHeight(dp(52));
+        campo.setText(codigoDelEnlace);
+        campo.setSelection(codigoDelEnlace.length());
+        conexion.addView(campo);
+        resalta(accion(conexion, "Conectar", new Runnable() { @Override public void run() {
+            String c = Codigo.limpia(campo.getText().toString());
+            if (c == null) { campo.setError("Son 12 letras y números. Revisa que esté completo."); return; }
+            codigoDelEnlace = "";
+            Conexion.conecta(Principal.this, c);
+            pintaConexion();
+            pideNotificaciones();
+        } }));
     }
 
-    private void accion(String t, final Runnable r) {
+    // Android muestra cada permiso por separado; aquí van uno tras otro, sin más toques en la app
+    private void pideNotificaciones() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, NOTIFICACIONES);
+        else pideBateria();
+    }
+
+    @Override public void onRequestPermissionsResult(int que, String[] permisos, int[] r) {
+        if (que == NOTIFICACIONES) pideBateria();
+    }
+
+    private void pideBateria() {
+        if (getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())) { fijaSiFalta(); return; }
+        try { startActivityForResult(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())), BATERIA); }
+        catch (ActivityNotFoundException e) { fijaSiFalta(); }
+    }
+
+    @Override protected void onActivityResult(int que, int r, Intent i) {
+        if (que == BATERIA) fijaSiFalta();
+    }
+
+    private void fijaSiFalta() {
+        if (AppWidgetManager.getInstance(this).getAppWidgetIds(new ComponentName(this, Widget.class)).length == 0) fija();
+    }
+
+    private void fija() {
+        AppWidgetManager m = AppWidgetManager.getInstance(this);
+        if (m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(this, Widget.class), null, null)) return;
+        Toast.makeText(this, "Mantén presionada la pantalla de inicio, entra a Widgets y busca Gato de código", Toast.LENGTH_LONG).show();
+    }
+
+    private Button accion(LinearLayout l, String t, final Runnable r) {
         Button x = boton(t);
         x.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { r.run(); } });
-        conexion.addView(x);
+        l.addView(x);
+        return x;
     }
 
-    private void avisa(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
+    private void resalta(Button x) {
+        x.setBackgroundTintList(ColorStateList.valueOf(0xffff9ec4));
+        x.setTextColor(0xff16131e);
+    }
 
-    // cuando llega el enlace o un aviso con la app abierta
     private final SharedPreferences.OnSharedPreferenceChangeListener cambios = new SharedPreferences.OnSharedPreferenceChangeListener() {
         @Override public void onSharedPreferenceChanged(SharedPreferences p, String k) {
-            if ("enlace".equals(k) || "error".equals(k)) pintaConexion();
+            if ("conectado".equals(k)) pintaConexion();
             if ("vez".equals(k)) dibuja();
         }
     };
 
     @Override protected void onPause() { super.onPause(); Gato.datos(this).unregisterOnSharedPreferenceChangeListener(cambios); }
 
-    @Override protected void onResume() { super.onResume(); Gato.datos(this).registerOnSharedPreferenceChangeListener(cambios); pintaConexion(); dibuja(); }
+    @Override protected void onResume() {
+        super.onResume();
+        Gato.datos(this).registerOnSharedPreferenceChangeListener(cambios);
+        Conexion.arranca(this);
+        pintaConexion();
+        dibuja();
+    }
 
     private void dibuja() {
         vista.removeAllViews();
-        vista.addView(Gato.vista(this, Gato.TIRA, null).apply(getApplicationContext(), vista));
-    }
-
-    private void muestra(Estado e) {
-        Gato.cambia(this, e, null, null); // el oyente de cambios redibuja la vista previa
-    }
-
-    // requestPinAppWidget es de Android 8; se llama por reflexión porque se compila con un SDK anterior
-    private void fija() {
-        try {
-            Object ok = AppWidgetManager.class.getMethod("requestPinAppWidget", ComponentName.class, Bundle.class, PendingIntent.class)
-                .invoke(AppWidgetManager.getInstance(this), new ComponentName(this, Widget.class), null, null);
-            if (Boolean.TRUE.equals(ok)) return;
-        } catch (Exception ignorada) { /* se explica abajo cómo hacerlo a mano */ }
-        avisa("Mantén presionada la pantalla de inicio, entra a Widgets y busca Gato de código");
+        vista.addView(Gato.vista(this, Gato.TIRA, false, null).apply(getApplicationContext(), vista));
     }
 
     private TextView texto(String t, int sp) {

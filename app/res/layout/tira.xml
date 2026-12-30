@@ -9,4 +9,5 @@
     <TextView android:id="@+id/detalle" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
     <FrameLayout android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"><Chronometer android:id="@+id/reloj" android:layout_width="0dp" android:layout_height="0dp"/></FrameLayout>
   </LinearLayout>
+  <TextView android:id="@+id/mesa" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_gravity="bottom|right" android:layout_margin="6dp" android:background="@drawable/boton" android:gravity="center" android:paddingLeft="14dp" android:paddingRight="14dp" android:text="@string/mesa" android:textColor="#ffffff" android:textSize="14sp" android:textStyle="bold" android:visibility="gone"/>
 </FrameLayout>
