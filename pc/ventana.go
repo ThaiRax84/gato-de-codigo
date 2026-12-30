@@ -13,7 +13,6 @@ import (
 	"net/http"
 	"os/exec"
 	"runtime"
-	"strings"
 	"sync"
 	"time"
 
@@ -243,5 +242,5 @@ func abreNavegador(url string) error {
 	case "darwin":
 		return exec.Command("open", url).Start()
 	}
-	return exec.Command("xdg-open", strings.TrimSpace(url)).Start()
+	return exec.Command("xdg-open", url).Start()
 }

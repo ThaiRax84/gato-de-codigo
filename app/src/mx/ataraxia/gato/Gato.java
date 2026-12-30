@@ -92,14 +92,16 @@ final class Gato {
         v.setChronometer(R.id.reloj, SystemClock.elapsedRealtime() - lleva, null, s != Estado.LISTO && s != Estado.DUERME);
 
         v.setContentDescription(R.id.cuarto, s.nombre + ". Abrir Claude");
-        v.setOnClickPendingIntent(R.id.cuarto, PendingIntent.getActivity(c, 1, claude(c), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        int banderas = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        Intent abrir = claude(c);
+        v.setOnClickPendingIntent(R.id.cuarto, PendingIntent.getActivity(c, 1, abrir, banderas));
         if (externo) {
             v.setViewVisibility(R.id.mesa, View.VISIBLE);
             v.setOnClickPendingIntent(R.id.mesa, PendingIntent.getActivity(c, 3, new Intent(c, Mesa.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE, ActivityOptions.makeBasic().setLaunchDisplayId(PANTALLA_EXTERNA).toBundle()));
+                banderas, ActivityOptions.makeBasic().setLaunchDisplayId(PANTALLA_EXTERNA).toBundle()));
         }
         if (Conexion.codigo(c) != null) { // conectado: todo el widget abre Claude
-            v.setOnClickPendingIntent(R.id.pie, PendingIntent.getActivity(c, 1, claude(c), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            v.setOnClickPendingIntent(R.id.pie, PendingIntent.getActivity(c, 1, abrir, banderas));
             return v;
         }
         Intent sig = new Intent(c, Widget.class).setAction(Widget.SIGUIENTE);

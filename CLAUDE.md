@@ -2,7 +2,7 @@
 
 Widget de Android para el Galaxy Z Flip 8 de Máximo: un gato negro tuerto en pixel art, en su cuarto, que muestra qué está haciendo Claude Code en la PC. Sirve para trabajar desde el Flip o dejarlo en la mesa y notar cuando Claude pide un permiso que quedó en otra pestaña.
 
-Háblale a Máximo en español, breve y directo. Di «PC», nunca «compu».
+Háblale a Máximo en español, breve y directo. Di «PC».
 
 ## Conectar un teléfono
 
